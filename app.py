@@ -60,7 +60,7 @@ with col2:
     with col_date1:
         days_back = st.selectbox(
             "Show Last:",
-            [30, 90, 180, 252, 365, 730],
+            [30, 90, 180, 365, 730],
             index=3,
             format_func=lambda x: f"{x} days" if x < 365 else f"{x//365} year{'s' if x > 365 else ''}"
         )

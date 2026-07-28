@@ -98,23 +98,16 @@ class DatabaseManager:
         """Insert price data into database"""
         try:
             with self.get_connection() as conn:
-                # Prepare data for insertion
                 data_to_insert = data.copy()
                 data_to_insert['ticker_id'] = ticker_id
-                
-                # Select only the columns we need
                 columns = ['ticker_id', 'date', 'open', 'high', 'low', 'close', 'volume', 'adj_close']
                 data_to_insert = data_to_insert[columns]
-                
-                # Insert with conflict resolution (update on duplicate)
-                data_to_insert.to_sql(
-                    'price_data',
-                    conn,
-                    if_exists='append',
-                    index=False,
-                    method='multi'
-                )
-                
+
+                placeholders = ', '.join(['?' for _ in columns])
+                sql = f'INSERT OR IGNORE INTO price_data ({", ".join(columns)}) VALUES ({placeholders})'
+                conn.executemany(sql, data_to_insert.values.tolist())
+                conn.commit()
+
                 logger.info(f"Inserted {len(data_to_insert)} price records for ticker {ticker_id}")
         except Exception as e:
             logger.error(f"Error inserting price data for ticker {ticker_id}: {str(e)}")
@@ -126,23 +119,16 @@ class DatabaseManager:
             with self.get_connection() as conn:
                 data_to_insert = data.copy()
                 data_to_insert['ticker_id'] = ticker_id
-                
-                # Select only the columns we need
-                columns = ['ticker_id', 'date', 'sma_10', 'macd_line', 'macd_signal', 
+                columns = ['ticker_id', 'date', 'sma_10', 'macd_line', 'macd_signal',
                           'macd_histogram', 'stoch_k', 'stoch_d']
                 data_to_insert = data_to_insert[columns]
-                
-                # Remove any rows with all NaN indicators
                 data_to_insert = data_to_insert.dropna(subset=['sma_10', 'macd_line', 'stoch_k'], how='all')
-                
+
                 if len(data_to_insert) > 0:
-                    data_to_insert.to_sql(
-                        'indicators',
-                        conn,
-                        if_exists='append',
-                        index=False,
-                        method='multi'
-                    )
+                    placeholders = ', '.join(['?' for _ in columns])
+                    sql = f'INSERT OR IGNORE INTO indicators ({", ".join(columns)}) VALUES ({placeholders})'
+                    conn.executemany(sql, data_to_insert.values.tolist())
+                    conn.commit()
                     logger.info(f"Inserted {len(data_to_insert)} indicator records for ticker {ticker_id}")
         except Exception as e:
             logger.error(f"Error inserting indicators for ticker {ticker_id}: {str(e)}")
@@ -154,22 +140,16 @@ class DatabaseManager:
             with self.get_connection() as conn:
                 data_to_insert = data.copy()
                 data_to_insert['ticker_id'] = ticker_id
-                
-                columns = ['ticker_id', 'date', 'sma_arrow', 'macd_arrow', 'stoch_arrow', 
+                columns = ['ticker_id', 'date', 'sma_arrow', 'macd_arrow', 'stoch_arrow',
                           'signal', 'signal_strength']
                 data_to_insert = data_to_insert[columns]
-                
-                # Remove any rows with missing signal data
                 data_to_insert = data_to_insert.dropna(subset=['sma_arrow', 'macd_arrow', 'stoch_arrow'])
-                
+
                 if len(data_to_insert) > 0:
-                    data_to_insert.to_sql(
-                        'signals',
-                        conn,
-                        if_exists='append',
-                        index=False,
-                        method='multi'
-                    )
+                    placeholders = ', '.join(['?' for _ in columns])
+                    sql = f'INSERT OR IGNORE INTO signals ({", ".join(columns)}) VALUES ({placeholders})'
+                    conn.executemany(sql, data_to_insert.values.tolist())
+                    conn.commit()
                     logger.info(f"Inserted {len(data_to_insert)} signal records for ticker {ticker_id}")
         except Exception as e:
             logger.error(f"Error inserting signals for ticker {ticker_id}: {str(e)}")
