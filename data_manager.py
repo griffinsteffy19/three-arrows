@@ -27,9 +27,12 @@ class DataManager:
                 sector=ticker_info['sector']
             )
             
-            # Fetch historical data
+            # Fetch historical data using explicit start date for reliability
+            # (period="max" is flaky in yfinance; explicit dates use a more stable endpoint)
             logger.info(f"Fetching historical data for {symbol}...")
-            historical_data = self.fetcher.fetch_historical_data(symbol, period="max")
+            historical_data = self.fetcher.fetch_historical_data(
+                symbol, start_date="1900-01-01", end_date=datetime.now().strftime('%Y-%m-%d')
+            )
             
             if historical_data is None or historical_data.empty:
                 logger.error(f"No historical data found for {symbol}")
@@ -69,7 +72,9 @@ class DataManager:
             else:
                 # No existing data, fetch everything
                 logger.info(f"No existing data for {symbol}, fetching all historical data")
-                new_data = self.fetcher.fetch_historical_data(symbol, period="max")
+                new_data = self.fetcher.fetch_historical_data(
+                    symbol, start_date="1900-01-01", end_date=datetime.now().strftime('%Y-%m-%d')
+                )
             
             if new_data is None or new_data.empty:
                 logger.info(f"No new data found for {symbol}")
@@ -297,6 +302,72 @@ class DataManager:
             else:
                 logger.error(f"✗ Failed to update {symbol}")
     
+    def fill_data_gaps(self, symbol: str) -> list:
+        """Find and fill any gaps in price data for a symbol. Returns list of filled gap ranges."""
+        try:
+            ticker_id = self.db.get_ticker_id(symbol)
+            if not ticker_id:
+                logger.error(f"Ticker {symbol} not found")
+                return []
+
+            dates = self.db.get_all_dates(symbol)
+            today = datetime.now().strftime('%Y-%m-%d')
+            gaps = []
+
+            if not dates:
+                # No data at all — treat entire history as a gap
+                gaps.append(('1900-01-01', today))
+            else:
+                # Find internal gaps (> 5 days between consecutive dates)
+                for i in range(1, len(dates)):
+                    d1 = pd.to_datetime(dates[i - 1])
+                    d2 = pd.to_datetime(dates[i])
+                    if (d2 - d1).days > 5:
+                        gaps.append((
+                            (d1 + timedelta(days=1)).strftime('%Y-%m-%d'),
+                            (d2 - timedelta(days=1)).strftime('%Y-%m-%d')
+                        ))
+
+                # Check trailing gap (latest DB date to today)
+                latest = pd.to_datetime(dates[-1])
+                if (pd.to_datetime(today) - latest).days > 1:
+                    gaps.append((
+                        (latest + timedelta(days=1)).strftime('%Y-%m-%d'),
+                        today
+                    ))
+
+            if not gaps:
+                logger.info(f"No gaps found for {symbol}")
+                return []
+
+            logger.info(f"Found {len(gaps)} gap(s) for {symbol}: {gaps}")
+            filled = []
+
+            for gap_start, gap_end in gaps:
+                logger.info(f"Filling gap {gap_start} -> {gap_end} for {symbol}")
+                new_data = self.fetcher.fetch_historical_data(symbol, start_date=gap_start, end_date=gap_end)
+
+                if new_data is None or new_data.empty:
+                    logger.info(f"No data returned for gap {gap_start} -> {gap_end} (may be pre-inception or holiday range)")
+                    continue
+
+                self.db.insert_price_data(ticker_id, new_data)
+
+                # Recalculate indicators for a window around the gap
+                window_start = (pd.to_datetime(gap_start) - timedelta(days=50)).strftime('%Y-%m-%d')
+                recent_data = self.db.get_price_data(symbol, start_date=window_start)
+                if not recent_data.empty:
+                    self._calculate_and_store_indicators(ticker_id, symbol, recent_data, update_mode=True)
+
+                filled.append((gap_start, gap_end))
+                logger.info(f"Filled gap {gap_start} -> {gap_end} with {len(new_data)} records")
+
+            return filled
+
+        except Exception as e:
+            logger.error(f"Error filling gaps for {symbol}: {str(e)}")
+            return []
+
     def get_database_summary(self):
         """Get summary of database contents"""
         return self.db.get_data_summary()

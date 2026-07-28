@@ -212,6 +212,23 @@ class DatabaseManager:
             logger.error(f"Error getting latest date for {symbol}: {str(e)}")
             return None
     
+    def get_all_dates(self, symbol: str) -> List[str]:
+        """Get all dates we have price data for, sorted ascending"""
+        try:
+            ticker_id = self.get_ticker_id(symbol)
+            if not ticker_id:
+                return []
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute(
+                    "SELECT date FROM price_data WHERE ticker_id = ? ORDER BY date",
+                    (ticker_id,)
+                )
+                return [row[0] for row in cursor.fetchall()]
+        except Exception as e:
+            logger.error(f"Error getting dates for {symbol}: {str(e)}")
+            return []
+
     def get_data_summary(self) -> Dict[str, Any]:
         """Get summary of data in database"""
         try:

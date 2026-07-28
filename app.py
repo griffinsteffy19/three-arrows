@@ -74,6 +74,16 @@ with col2:
                 else:
                     st.error(f"❌ Failed to update {ticker}")
             st.rerun()
+
+    if st.button("🔍 Fix Data Gaps", help=f"Scan {ticker} history for missing date ranges and backfill them"):
+        with st.spinner(f"Scanning and filling gaps for {ticker}..."):
+            filled = data_manager.fill_data_gaps(ticker)
+        if filled:
+            for gap_start, gap_end in filled:
+                st.success(f"✅ Filled {gap_start} → {gap_end}")
+        else:
+            st.info("No gaps found — data is complete.")
+        st.rerun()
     
     # Calculate date range
     end_date = datetime.now().strftime('%Y-%m-%d')
