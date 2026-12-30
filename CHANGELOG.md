@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0 - 2026-12-30
+
+### Fixes
+- Add an overview page, and fix one company's missing options stopping the trade search
+
 ## v0.3.0 - 2026-12-30
 
 ### Features
