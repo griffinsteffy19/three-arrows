@@ -1,0 +1,38 @@
+# Keeps the build context (and so the image) to the app code only.
+# Without this, `COPY . .` baked the dev database (data/postgres), imports,
+# backups, .env secrets, .venv and .git into every pushed image.
+# Dev doesn't depend on this: docker-compose.override.yml bind-mounts the
+# repo over /app.
+
+# Local data and secrets
+data/
+huey/
+queue/
+*.db
+*.db.*
+staticfiles/
+.env
+.env.*
+
+# Tooling, caches, VCS
+.git/
+.github/
+.gitignore
+.claude/
+.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Docs and release tooling (not read at runtime; .VERSION is, so it stays)
+*.md
+docs/
+release/
+scripts/
+test
+docker-compose*.yml
+Dockerfile
+.dockerignore

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ ticker.symbol }} · Three Arrows{% endblock %}
+{% block content %}
+<h1>{{ ticker.symbol }} <span class="muted">{{ ticker.name }}</span></h1>
+{% if not bar %}<p>Waiting for the first download.</p>{% else %}
+<div class="arrow-row">
+  {% for name, color in bar.arrows %}
+  <span class="arrow-cell">{% include "arrows/_arrow.html" %}<span class="muted">{{ name }}</span></span>
+  {% endfor %}
+  <span class="badge {{ bar.alignment }}">{{ bar.signal|default:"Not enough history" }}</span>
+</div>
+<p><span class="num">{{ bar.close|floatformat:"2g" }}</span> at the {{ bar.date|date:"M j, Y" }} close.
+  {% if stance %}Last full signal: <strong>{{ stance.signal }}</strong> on {{ stance.since|date:"M j, Y" }}.{% endif %}</p>
+
+<div class="ranges" role="group" aria-label="Chart range">
+  {% for key, label in ranges %}
+  <button type="button" data-range="{{ key }}" aria-pressed="{% if key == default_range %}true{% else %}false{% endif %}">{{ label }}</button>
+  {% endfor %}
+</div>
+<div id="chart" class="panel" data-url="{% url 'ticker_data' ticker.symbol %}"></div>
+<p class="muted note">MACD and stochastic are shown for ranges up to a year. Prices are adjusted for dividends, so older ones are lower than what was quoted at the time.</p>
+
+<div class="columns">
+  <section>
+    <h2>Signal changes</h2>
+    <div class="panel scroll"><table>
+      <thead><tr><th>Date</th><th>Signal</th><th class="right">Close</th></tr></thead>
+      <tbody>{% for change in changes %}
+        <tr><td>{{ change.since|date:"M j, Y" }}</td><td><span class="badge {{ change.color }}">{{ change.signal }}</span></td>
+        <td class="num right">{{ change.close|floatformat:"2g" }}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>Recent days</h2>
+    <div class="panel scroll"><table>
+      <thead><tr><th>Date</th><th class="right">Close</th><th class="right wide-only">SMA</th><th class="right">MACD</th><th class="right">%K</th><th>Arrows</th></tr></thead>
+      <tbody>{% for day in recent %}
+        <tr><td>{{ day.date|date:"M j" }}</td><td class="num right">{{ day.close|floatformat:"2g" }}</td>
+        <td class="num right wide-only">{{ day.sma|floatformat:"2g" }}</td><td class="num right">{{ day.macd|floatformat:2 }}</td>
+        <td class="num right">{{ day.stoch_k|floatformat:0 }}</td>
+        <td class="nowrap">{% for name, color in day.arrows %}{% include "arrows/_arrow.html" %}{% endfor %}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% static 'js/ticker_chart.js' %}?v={{ APP_VERSION }}"></script>
+{% endblock %}

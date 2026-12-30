@@ -1,0 +1,76 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared by web and worker. RUN_MIGRATIONS is set per service below, not here.
+x-app-env: &app-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+  DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-America/New_York}
+  INSTANCE_LABEL: ${INSTANCE_LABEL:-}
+  POSTGRES_DB: ${POSTGRES_DB:-three_arrows}
+  POSTGRES_USER: ${POSTGRES_USER:-three_arrows}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-three_arrows}
+      POSTGRES_USER: ${POSTGRES_USER:-three_arrows}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  # No `build:` here on purpose: Portainer deploys this file and must only ever
+  # pull. Local building lives in docker-compose.override.yml (gitignored).
+  web:
+    image: ${DOCKER_REGISTRY:?set DOCKER_REGISTRY}/three-arrows:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+    volumes:
+      - ${DATA_DIR:-./data}/staticfiles:/app/staticfiles
+    # Published because the reverse proxy runs on a different host.
+    ports:
+      - "${EXPOSE_PORT:-3333}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz/', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+
+  # Same image and IMAGE_TAG as web; only the command differs. It waits for web
+  # because web runs the migrations.
+  worker:
+    image: ${DOCKER_REGISTRY:?set DOCKER_REGISTRY}/three-arrows:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_huey"]
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "false"
+    volumes:
+      - ${DATA_DIR:-./data}/huey:/app/huey
+    depends_on:
+      web:
+        condition: service_healthy
+    logging: *default-logging

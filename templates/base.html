@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Three Arrows{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'icon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v={{ APP_VERSION }}">
+</head>
+<body>
+  <header class="site-header">
+    <nav>
+      {% with page=request.resolver_match.url_name %}
+      <a class="{% if page == 'home' or page == 'ticker' %}is-active{% endif %}" href="{% url 'home' %}">Arrows</a>
+      <a class="{% if page == 'status' %}is-active{% endif %}" href="{% url 'status' %}">Status</a>
+      {% endwith %}
+    </nav>
+    <a class="header-link" href="{% url 'admin:index' %}">Admin</a>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer class="site-footer">v{{ APP_VERSION }}{% if INSTANCE_LABEL %}-{{ INSTANCE_LABEL }}{% endif %}</footer>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

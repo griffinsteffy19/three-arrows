@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Three Arrows</h1>
+{% include "arrows/_problems.html" %}
+<div class="cards">
+  {% for row in rows %}
+  <a class="card" href="{% url 'ticker' row.ticker.symbol %}">
+    <div class="card-head">
+      <span><strong>{{ row.ticker.symbol }}</strong> <span class="muted">{{ row.ticker.name }}</span></span>
+      {% if row.bar %}<span class="num">{{ row.bar.close|floatformat:"2g" }}</span>{% endif %}
+    </div>
+    {% if row.bar %}
+    <div class="arrow-row">
+      {% for name, color in row.bar.arrows %}
+      <span class="arrow-cell">{% include "arrows/_arrow.html" %}<span class="muted">{{ name }}</span></span>
+      {% endfor %}
+      <span class="badge {{ row.bar.alignment }}">{{ row.bar.signal|default:"Not enough history" }}</span>
+    </div>
+    <div class="muted card-foot">
+      <span>{% if row.stance %}Last full signal: {{ row.stance.signal }}, {{ row.stance.since|date:"M j" }}{% endif %}</span>
+      <span>{{ row.bar.date|date:"D, M j" }} close</span>
+    </div>
+    {% else %}<p class="muted">Waiting for the first download.</p>{% endif %}
+  </a>
+  {% empty %}<p>No active tickers. Add one in <a href="{% url 'admin:index' %}">Admin</a>.</p>
+  {% endfor %}
+</div>
+<p class="muted note">BUY is three green arrows and SELL is three red. Prices update by themselves after each market close.</p>
+{% endblock %}

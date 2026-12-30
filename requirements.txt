@@ -1,5 +1,12 @@
-streamlit>=1.28.0
-plotly>=5.15.0
-pandas>=2.0.0
-numpy>=1.24.0
-yfinance>=0.2.18
+Django>=5.2,<5.3
+psycopg>=3.2,<3.3
+django-environ>=0.11,<0.12
+huey>=2.5,<3
+gunicorn>=23,<24
+whitenoise>=6.7,<7
+requests>=2.32,<3
+# Daily prices from Yahoo (arrows/prices.py). Yahoo's API is unofficial: if downloads
+# start failing for every ticker, a newer yfinance is the first thing to try.
+yfinance>=1.9,<2
+# NYSE sessions, holidays and early closes (arrows/sessions.py) - offline.
+pandas_market_calendars>=5.7,<6

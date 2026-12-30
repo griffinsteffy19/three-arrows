@@ -1,0 +1,25 @@
+# Local development only: copy to docker-compose.override.yml (gitignored, so Portainer never sees it).
+# Builds from source and mounts the repo, so code edits need only `docker compose restart`.
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/app
+      - queue:/app/queue
+    environment:
+      HUEY_DB: /app/queue/huey.db
+      INSTANCE_LABEL: dev
+  worker:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/app
+      - queue:/app/queue
+    environment:
+      HUEY_DB: /app/queue/huey.db  # not on the Mac's file sharing, where SQLite can get corrupted
+      INSTANCE_LABEL: dev
+volumes:
+  queue:

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Status · Three Arrows{% endblock %}
+{% block content %}
+<h1>Status</h1>
+{% include "arrows/_problems.html" %}
+{% if not problems %}<p class="all-good">Everything is up to date.</p>{% endif %}
+<p class="muted">Worker last seen {% if heartbeat %}{{ heartbeat.beat_at|date:"M j, g:i A T" }}{% else %}never{% endif %}.
+  It checks for a missing trading day every 15 minutes.</p>
+<div class="panel scroll"><table>
+  <thead><tr><th>Ticker</th><th class="right">Days</th><th>From</th><th>Through</th><th class="right">Missing</th><th>Last download</th><th>Alerts</th></tr></thead>
+  <tbody>{% for row in rows %}
+    <tr><td><strong>{{ row.ticker.symbol }}</strong></td><td class="num right">{{ row.days|floatformat:"0g" }}</td>
+    <td class="nowrap">{{ row.first.date|date:"M j, Y"|default:"–" }}</td><td class="nowrap">{{ row.bar.date|date:"M j, Y"|default:"–" }}</td>
+    <td class="num right"{% if row.missing %} title="{{ row.missing|slice:':20'|join:', ' }}"{% endif %}>{{ row.missing|length }}</td>
+    <td>{% if row.run %}{{ row.run.get_result_display }}, {{ row.run.ran_at|date:"M j, g:i A" }}{% else %}–{% endif %}</td>
+    <td>{% if row.ticker.kuma_push_url %}On{% else %}Not set up{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% if failures %}
+<h2>Recent failures</h2>
+<ul>{% for run in failures %}<li>{{ run.ran_at|date:"M j, g:i A" }}, {{ run.ticker }}: {{ run.detail }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

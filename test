@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Thin wrapper around scripts/run_tests.py - runs the test suite exactly the
+# way ./release does before cutting a release (RELEASE.md's "Test suite"
+# step), without any of the versioning/build/deploy steps that follow it.
+# Extra arguments are forwarded to pytest, e.g. ./test -k some_test
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+PYTHON="$DIR/.venv/bin/python"
+if [ ! -x "$PYTHON" ]; then
+  PYTHON="python3"
+fi
+
+exec "$PYTHON" "$DIR/scripts/run_tests.py" "$@"

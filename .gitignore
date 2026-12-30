@@ -1,3 +1,16 @@
+# Local-only Docker Compose override (docker-compose.override.yml.example)
+/docker-compose.override.yml
+
+# Bind-mounted state, queue and collected static files
+/data/
+/huey/
+/queue/
+/staticfiles/
+
+# The old Streamlit app's database
+*.db
+*.db.*
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
