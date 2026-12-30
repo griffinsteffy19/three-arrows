@@ -307,7 +307,7 @@ with col1:
         fig.update_xaxes(showgrid=True, row=i, col=1)
         fig.update_yaxes(showgrid=True, row=i, col=1)
     
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
 
 st.subheader("📋 Strategy Rules")
 col1, col2, col3 = st.columns(3)
