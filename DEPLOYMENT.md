@@ -49,8 +49,15 @@ python manage.py update_prices        # or: update_prices SPY
    `docker-compose.yml`.
 4. **Variables.** Fill in `.env.example` and paste it into the stack's environment variables. Keep
    `DJANGO_DEBUG=False`, leave the `DOCKER_REGISTRY_` login blank, and set `EXPOSE_PORT` to a free port.
-5. **Deploy**, then in the `web` container's console run `python manage.py createsuperuser`.
+5. **Deploy**, then create the admin login over SSH (`<stack>` is the stack's name in Portainer):
+
+   ```bash
+   docker exec -it <stack>-web-1 python manage.py createsuperuser
+   ```
 6. Check `/status/`: every ticker filled, nothing missing. Then set up [Uptime Kuma](docs/uptime-kuma.md).
+
+If `web` is unhealthy, its log says why. `Permission denied: '/app/staticfiles/...'` means the `chown` in step 1 was
+missed; run it, then update the whole stack, because the worker only starts once `web` is healthy.
 
 ## Each release
 
