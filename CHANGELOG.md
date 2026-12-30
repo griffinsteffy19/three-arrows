@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.2 - 2026-12-30
+
+### Improvements
+- Update deployment docs with the first rollout's lessons
+
 ## v0.2.1 - 2026-12-30
 
 ### Fixes
