@@ -10,3 +10,6 @@ requests>=2.32,<3
 yfinance>=1.9,<2
 # NYSE sessions, holidays and early closes (arrows/sessions.py) - offline.
 pandas_market_calendars>=5.7,<6
+# The server's CPU lacks x86-64-v2, which newer NumPy wheels require: v0.2.0 (NumPy 2.6) crashed on
+# start there. Check a newer version on that machine before raising this.
+numpy>=2.2,<2.4
