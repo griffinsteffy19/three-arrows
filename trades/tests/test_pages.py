@@ -101,3 +101,31 @@ def test_companies(owner):
     assert b"Below since Jan 4" in page and b"cheap" in page
     owner.post(f"/companies/{company.pk}/remove/")
     assert not Company.objects.exists()
+
+
+def test_the_overview_shows_what_needs_you(owner):
+    assert b"Nothing needs you" in owner.get("/").content
+    values = {"expiry": date(2099, 2, 20), "short_put": 2300, "long_put": 2295, "credit": 0.3}
+    Position.objects.create(kind="put_spread", symbol="^RUT", alert="EXIT, delta 0.46", **values)
+    Position.objects.create(kind="put_spread", symbol="^RUT", **values | {"expiry": date(2026, 2, 20)})
+    Company.objects.create(symbol="KO", floor=60, ceiling=100, price=59, outside="below")
+    Company.objects.create(symbol="PEP", floor=60, ceiling=200, price=80)
+    page = owner.get("/").content.decode()
+    for words in ("EXIT, delta 0.46", "Close it to record", "KO 59.00 is below your floor", "25% from floor"):
+        assert words in page
+
+
+@pytest.mark.django_db
+def test_the_overview_hides_trades_and_companies_from_strangers(client, rulebook):
+    Company.objects.create(symbol="KO", floor=60, price=59, outside="below")
+    Position.objects.create(
+        kind="put_spread",
+        symbol="^RUT",
+        expiry=date(2099, 2, 20),
+        short_put=2300,
+        long_put=2295,
+        credit=0.3,
+        alert="EXIT",
+    )
+    page = client.get("/").content
+    assert b"Sign in" in page and b"KO" not in page and b"RUT" not in page and b"EXIT" not in page

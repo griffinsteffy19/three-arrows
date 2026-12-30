@@ -1,16 +1,58 @@
 """Everything here is behind the admin login: it shows what the owner holds."""
 
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from arrows import health
+from arrows.views import arrow_rows
 
 from . import rules
+from .alerts import company_message
 from .forms import CloseForm, CompanyForm, PositionForm, RulesForm
 from .models import Candidate, Company, Position, RulesFile, book, install
+
+NEW_SIGNAL = timedelta(days=7)
+
+
+def overview(request):
+    """Open to anyone for the arrows; trades and companies only show to the owner."""
+    today, rows = timezone.localdate(), arrow_rows()
+    todo = [
+        {
+            "title": f"{row['ticker'].symbol} turned {row['stance'].signal}",
+            "text": f"All three arrows turned {row['stance'].color} on {row['stance'].since:%b} {row['stance'].since.day}.",
+            "url": reverse("ticker", args=[row["ticker"].symbol]),
+        }
+        for row in rows
+        if row["stance"] and today - row["stance"].since <= NEW_SIGNAL
+    ]
+    context = {"rows": rows, "todo": todo, "problems": health.problems()}
+    if request.user.is_authenticated:
+        positions = list(Position.objects.filter(closed_on=None))
+        companies = list(Company.objects.filter(is_active=True))
+        for item in positions:
+            text = "Expired. Close it to record the result." if item.is_expired else item.alert
+            if text:
+                todo.append({"title": str(item), "text": text, "url": reverse("trades")})
+        for company in companies:
+            if company.outside:
+                todo.append(
+                    {"title": "", "text": f"{company_message(company)}.", "url": reverse("companies")}
+                )
+        order = list(book().trades)
+        found = Candidate.objects.filter(qualifies=True, kind__in=order)
+        context |= {
+            "positions": positions,
+            "companies": companies,
+            "found": sorted(found, key=lambda item: (order.index(item.kind), item.symbol)),
+        }
+    return render(request, "trades/overview.html", context)
 
 
 @login_required

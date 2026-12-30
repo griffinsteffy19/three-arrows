@@ -154,6 +154,18 @@ class Company(models.Model):
         return self.buy_price or (self.sticker_price and self.sticker_price * book().buy_share)
 
     @property
+    def nearest_limit(self):
+        """(how far the price has to move, "floor" or "ceiling") for the closer limit it hasn't passed."""
+        gaps = []
+        if self.price and self.floor and self.price > self.floor:
+            gaps.append((1 - self.floor / self.price, "floor"))
+        if self.price and self.ceiling and self.price < self.ceiling:
+            gaps.append((self.ceiling / self.price - 1, "ceiling"))
+        if gaps:
+            gap, name = min(gaps)
+            return {"percent": gap * 100, "name": name}
+
+    @property
     def zone(self):
         if self.price and self.sticker_price:
             if found := book().zone(self.price, self.sticker_price):

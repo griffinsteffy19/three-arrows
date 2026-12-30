@@ -1,5 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 import requests
 
@@ -182,3 +184,27 @@ def test_one_failing_check_does_not_stop_the_rest(prices, db):
     watch.check_all()
     ko.refresh_from_db()
     assert ko.price == 70
+
+
+def test_an_unforeseen_error_leaves_the_others_watched(prices, db, monkeypatch):
+    for symbol in ("AAA", "KO"):
+        Company.objects.create(symbol=symbol, floor=60)
+        prices[symbol] = 70
+    working = watch.check_company
+    monkeypatch.setattr(
+        watch, "check_company", lambda c, now: 1 / 0 if c.symbol == "AAA" else working(c, now)
+    )
+    watch.check_all()
+    assert Company.objects.get(symbol="KO").price == 70
+
+
+def test_a_chain_with_only_one_side(monkeypatch):
+    contract = {"contractSymbol": "KO270219P00060000", "strike": 60.0, "bid": 1.0, "ask": 1.1}
+    raw = SimpleNamespace(
+        puts=pd.DataFrame([contract]),
+        calls=pd.DataFrame([], columns=list(contract), dtype=float),
+        underlying={"regularMarketPrice": 62.0},
+    )
+    monkeypatch.setattr(market, "_ask", lambda symbol, what: raw)
+    chain = market.chain("KO", date(2027, 2, 19), MIDDAY)
+    assert chain.calls.empty and 0 < chain.puts.at[60, "delta"] < 0.5

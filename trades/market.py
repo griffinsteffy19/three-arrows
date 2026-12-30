@@ -85,6 +85,8 @@ def last_trading_day(symbol: str, expiry: date) -> date:
 def _side(raw: pd.DataFrame, symbol: str) -> pd.DataFrame:
     """The usable quotes. An index's monthly and weekly contracts can share a date and a strike but are
     different contracts; the monthly ones win."""
+    if raw.empty:  # Yahoo sometimes lists only puts or only calls
+        return pd.DataFrame({"mark": [], "bid": []}, index=pd.Index([], name="strike"), dtype=float)
     roots = raw["contractSymbol"].str.extract(r"^([A-Z]+)")[0]
     if symbol.startswith("^") and (roots == symbol[1:]).any():
         raw = raw[roots == symbol[1:]]

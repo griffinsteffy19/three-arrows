@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Overview</h1>
+{% include "arrows/_problems.html" %}
+{% if todo %}
+<section class="panel todo"><h2>Needs you</h2>
+  <ul>{% for item in todo %}<li><a href="{{ item.url }}">{% if item.title %}<strong>{{ item.title }}</strong> {% endif %}{{ item.text }}</a></li>{% endfor %}</ul>
+</section>
+{% elif user.is_authenticated %}<p class="all-good">Nothing needs you.</p>{% endif %}
+
+<div class="columns">
+  <section>
+    <h2><a href="{% url 'arrows' %}">Arrows</a></h2>
+    <div class="panel scroll"><table>
+      <thead><tr><th>Ticker</th><th class="right">Close</th><th>Now</th><th>Last full signal</th></tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <td><a href="{% url 'ticker' row.ticker.symbol %}"><strong>{{ row.ticker.symbol }}</strong></a></td>
+        <td class="num right">{{ row.bar.close|floatformat:"2g"|default:"–" }}</td>
+        <td>{% if row.bar %}{% for name, color in row.bar.arrows %}{% include "arrows/_arrow.html" %}{% endfor %}{% else %}–{% endif %}</td>
+        <td>{% if row.stance %}<span class="badge {{ row.stance.color }}">{{ row.stance.signal }}</span> <span class="muted">{{ row.stance.since|date:"M j" }}</span>{% else %}–{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% if user.is_authenticated %}
+  <section>
+    <h2><a href="{% url 'companies' %}">Companies</a></h2>
+    {% if companies %}<div class="panel scroll"><table>
+      <thead><tr><th>Company</th><th class="right">Price</th><th>Limits</th><th>Zone</th></tr></thead>
+      <tbody>{% for company in companies %}<tr>
+        <td><a href="{% url 'edit_company' company.pk %}"><strong>{{ company.symbol }}</strong></a></td>
+        <td class="num right">{{ company.price|floatformat:"2g"|default:"–" }}</td>
+        <td>{% if company.outside %}<span class="badge {% if company.outside == 'below' %}red{% else %}green{% endif %}">{% if company.outside == 'below' %}Below floor{% else %}Above ceiling{% endif %}</span>{% elif company.nearest_limit %}{{ company.nearest_limit.percent|floatformat:0 }}% from {{ company.nearest_limit.name }}{% else %}–{% endif %}</td>
+        <td>{{ company.zone.name|default:"–" }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="muted">None yet.</p>{% endif %}
+  </section>
+  <section>
+    <h2><a href="{% url 'trades' %}">Open trades</a></h2>
+    {% if positions %}<div class="panel scroll"><table>
+      <thead><tr><th>Trade</th><th class="right">Delta</th><th class="right">Exit at</th><th class="right">Profit</th></tr></thead>
+      <tbody>{% for item in positions %}<tr>
+        <td><strong>{{ item.rule.name }}</strong><br><span class="muted">{{ item.label }}</span></td>
+        <td class="num right">{{ item.delta|floatformat:2|default:"–" }}</td>
+        <td class="num right">{{ item.rule.exit_delta|floatformat:2|default:"–" }}</td>
+        <td class="num right">{% if item.profit is None %}–{% else %}{% if item.profit < 0 %}−{% endif %}${{ item.dollars|floatformat:"0g" }}{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="muted">None.</p>{% endif %}
+  </section>
+  <section>
+    <h2><a href="{% url 'trades' %}">Trades that meet your rules now</a></h2>
+    {% if found %}<div class="panel scroll"><table>
+      <thead><tr><th>Trade</th><th class="right">Days</th><th class="right">Per share</th></tr></thead>
+      <tbody>{% for item in found %}<tr>
+        <td><strong>{{ item.rule.name }}</strong><br><span class="muted">{{ item.label }}</span></td>
+        <td class="num right">{{ item.data.days }}</td>
+        <td class="right">{% if item.rule.pays %}costs{% else %}pays{% endif %} <span class="num">{{ item.money|floatformat:"2g" }}</span></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="muted">None.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% if not user.is_authenticated %}<p class="muted note"><a href="{% url 'admin:login' %}?next=/">Sign in</a> to see your trades and companies.</p>{% endif %}
+{% endblock %}

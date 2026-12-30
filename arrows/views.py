@@ -24,11 +24,15 @@ def _monthly(ticker):
     return ticker.bars.annotate(month=TruncMonth("date")).order_by("-month", "-date").distinct("month")
 
 
-def home(request):
-    rows = []
-    for ticker in Ticker.objects.filter(is_active=True):
-        rows.append({"ticker": ticker, "bar": latest_bar(ticker), "stance": current_stance(ticker)})
-    return render(request, "arrows/home.html", {"rows": rows, "problems": health.problems()})
+def arrow_rows():
+    return [
+        {"ticker": ticker, "bar": latest_bar(ticker), "stance": current_stance(ticker)}
+        for ticker in Ticker.objects.filter(is_active=True)
+    ]
+
+
+def arrows(request):
+    return render(request, "arrows/arrows.html", {"rows": arrow_rows(), "problems": health.problems()})
 
 
 def ticker(request, symbol):

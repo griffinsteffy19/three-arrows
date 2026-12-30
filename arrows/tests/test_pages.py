@@ -19,7 +19,7 @@ def filled(ticker, yahoo):
     return ticker
 
 
-@pytest.mark.parametrize("path", ["/", "/t/SPY/", "/t/spy/", "/status/"])
+@pytest.mark.parametrize("path", ["/", "/arrows/", "/t/SPY/", "/t/spy/", "/status/"])
 def test_pages_open_with_and_without_data(client, ticker, yahoo, path):
     assert client.get(path).status_code == 200
     refresh(ticker)
@@ -27,7 +27,7 @@ def test_pages_open_with_and_without_data(client, ticker, yahoo, path):
 
 
 def test_push_url_never_reaches_a_page(client, filled):
-    for path in ["/", "/t/SPY/", "/status/", "/t/SPY/data.json", "/healthz/full/"]:
+    for path in ["/", "/arrows/", "/t/SPY/", "/status/", "/t/SPY/data.json", "/healthz/full/"]:
         assert b"secret-token" not in client.get(path).content
 
 

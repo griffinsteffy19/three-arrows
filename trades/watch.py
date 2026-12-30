@@ -27,6 +27,8 @@ def check_all(now: datetime | None = None):
             check(item, now)
         except market.MarketError as exc:
             log.warning("%s: %s", item._meta.verbose_name, exc)
+        except Exception:  # an unforeseen error in one must not leave the other trades unwatched
+            log.exception("Checking a %s failed", item._meta.verbose_name)
 
 
 def check_company(company: Company, now: datetime | None = None):

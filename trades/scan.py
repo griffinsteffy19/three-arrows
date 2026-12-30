@@ -45,6 +45,8 @@ def _guard(symbol, scan):
         scan()
     except market.MarketError as exc:
         log.warning("Looking for %s trades: %s", symbol, exc)
+    except Exception:  # one symbol's odd data must not stop the others
+        log.exception("Looking for %s trades failed", symbol)
 
 
 def _save(kind, symbol, found):

@@ -6,7 +6,7 @@ A small self-hosted dashboard for three jobs, each with alerts through Uptime Ku
 - **Trades:** option trades by your own rules: the best one of each kind now, and exit alerts for the ones you have on.
 - **Companies:** a price floor and ceiling per company.
 
-It downloads everything by itself. Arrows update after each market close; trades and companies are checked every 15
+The first page sums up all three, with anything that needs you at the top. It downloads everything by itself. Arrows update after each market close; trades and companies are checked every 15
 minutes while the market is open.
 
 | Arrow | Green when | Red when |
