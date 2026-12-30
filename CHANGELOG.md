@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.1 - 2026-12-30
+
+### Fixes
+- Fix crash at start on servers without x86-64-v2 by holding NumPy below 2.4
+
 ## v0.2.0 - 2026-12-30
 
 ### Features
