@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0 - 2026-12-30
+
+### Features
+- Add monthly arrows, option trades from an uploaded rules file, and company price alerts
+
 ## v0.2.2 - 2026-12-30
 
 ### Improvements
