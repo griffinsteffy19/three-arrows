@@ -12,6 +12,8 @@
     <nav>
       {% with page=request.resolver_match.url_name %}
       <a class="{% if page == 'home' or page == 'ticker' %}is-active{% endif %}" href="{% url 'home' %}">Arrows</a>
+      <a class="{% if page == 'trades' or page == 'add_position' or page == 'edit_position' or page == 'close_position' or page == 'rules_file' %}is-active{% endif %}" href="{% url 'trades' %}">Trades</a>
+      <a class="{% if page == 'companies' or page == 'add_company' or page == 'edit_company' %}is-active{% endif %}" href="{% url 'companies' %}">Companies</a>
       <a class="{% if page == 'status' %}is-active{% endif %}" href="{% url 'status' %}">Status</a>
       {% endwith %}
     </nav>

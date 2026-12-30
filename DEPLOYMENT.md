@@ -54,7 +54,7 @@ python manage.py update_prices        # or: update_prices SPY
    ```bash
    docker exec -it <stack>-web-1 python manage.py createsuperuser
    ```
-6. Check `/status/`: every ticker filled, nothing missing. Then set up [Uptime Kuma](docs/uptime-kuma.md).
+6. Check `/status/`: every ticker filled, nothing missing. Upload your [rules file](docs/config.md) under Trades > Rules, then set up [Uptime Kuma](docs/uptime-kuma.md).
 
 If `web` is unhealthy, its log says why. `Permission denied: '/app/staticfiles/...'` means the `chown` in step 1 was
 missed; run it, then update the whole stack, because the worker only starts once `web` is healthy.
@@ -70,7 +70,7 @@ Set `IMAGE_TAG=v<previous-version>` in the stack's variables and update the stac
 
 ## Backups
 
-Prices can be downloaded again. Only the ticker list, push URLs and admin login are unique to the database:
+Prices can be downloaded again. The rules file, ticker list, trades, companies, push URLs and admin login exist only in the database:
 
 ```bash
 docker compose exec -T postgres pg_dump -U three_arrows three_arrows > three-arrows.sql

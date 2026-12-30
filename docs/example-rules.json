@@ -1,0 +1,37 @@
+{
+  "tickers": [{"symbol": "SPY", "name": "S&P 500", "index_symbol": "^GSPC"}],
+  "companies": [{"symbol": "KO", "name": "Coca-Cola", "floor": 50, "ceiling": 100, "sticker_price": 90}],
+  "max_bankroll_share": 0.5,
+  "buy_share": 0.6,
+  "trades": [
+    {
+      "type": "spread", "key": "put_spread", "name": "Example put spread", "about": "Made-up numbers.",
+      "symbols": ["^RUT"], "legs": ["short_put", "long_put"], "min_days": 10, "max_days": 70,
+      "max_delta": 0.15, "min_adjusted_otm": 0.04, "min_arorc": 0.25, "min_kelly": 0.05, "average_loss": 0.4,
+      "level_buffer": 0.01, "exit_delta": 0.45, "last_day_margin": 0.01
+    },
+    {
+      "type": "spread", "key": "call_spread", "name": "Example call spread",
+      "symbols": ["^RUT"], "legs": ["short_call", "long_call"], "min_days": 10, "max_days": 70,
+      "max_delta": 0.15, "min_adjusted_otm": 0.04, "min_arorc": 0.25, "target_arorc": 0.35, "min_kelly": 0.05,
+      "average_loss": 0.4, "level_buffer": 0.01, "level_required": true, "exit_delta": 0.45, "exit_probability": 0.5
+    },
+    {
+      "type": "condor", "key": "both", "name": "Example condor", "symbols": ["^RUT"],
+      "put_side": "put_spread", "call_side": "call_spread", "min_days": 10, "max_days": 70,
+      "max_delta": 0.15, "min_adjusted_otm": 0.04, "min_arorc": 0.5, "min_kelly": 0.05, "average_loss": 0.4,
+      "exit_delta": 0.45
+    },
+    {
+      "type": "hedge", "key": "crash_put", "name": "Example hedge", "symbols": ["^SPX"], "days": 365, "otm": 0.1,
+      "new_high_vix": 15, "low_vix": 10, "max_cost": 0.01, "exit_vix": 50, "asset_share": 0.01
+    },
+    {"type": "cash_put", "key": "wait", "name": "Example cash put", "min_days": 10, "max_days": 90, "min_arorc": 0.1},
+    {"type": "deep_call", "key": "deep", "name": "Example deep call", "cost": 0.4},
+    {
+      "type": "manual", "key": "strangle", "name": "Example strangle", "legs": ["short_put", "short_call"],
+      "needs_stock": true, "after_put": "Then sell calls.", "after_call": "Then sell a put."
+    }
+  ],
+  "zones": [{"up_to": 0.7, "name": "Cheap", "fits": "Buy"}, {"name": "Dear", "fits": "Wait"}]
+}

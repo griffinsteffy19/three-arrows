@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Trades · Three Arrows{% endblock %}
+{% block content %}
+<div class="title-row"><h1>Trades</h1><a href="{% url 'rules_file' %}">Rules</a></div>
+{% include "arrows/_problems.html" %}
+<h2>Open</h2>
+{% if open %}
+<div class="cards">{% for item in open %}
+  <div class="card{% if item.alert %} alerting{% endif %}">
+    <div class="card-head"><strong>{{ item.rule.name }}</strong><span class="num">×{{ item.contracts }}</span></div>
+    <div>{{ item.label }}</div>
+    {% if item.is_expired %}<p><strong>Expired.</strong> Close it to record the result.</p>
+    {% elif item.alert %}<p class="alert-text">{{ item.alert }}</p>
+    {% elif item.checked_at %}<p>Nothing to do.</p>
+    {% else %}<p class="muted">Not checked yet.</p>{% endif %}
+    <dl class="facts">
+      {% if item.price %}<dt>Price</dt><dd>{{ item.price|floatformat:"2g" }}</dd>{% endif %}
+      {% if item.delta %}<dt>Delta</dt><dd>{{ item.delta|floatformat:2 }}{% if item.rule.exit_delta %} (exit at {{ item.rule.exit_delta|floatformat:2 }}){% endif %}</dd>{% endif %}
+      {% if item.profit is not None %}<dt>Profit now</dt><dd>{% if item.profit < 0 %}−{% endif %}${{ item.dollars|floatformat:"0g" }}</dd>{% endif %}
+      {% if item.risk %}<dt>At risk</dt><dd>${{ item.risk|floatformat:"0g" }}</dd>{% endif %}
+    </dl>
+    <div class="card-foot muted"><span><a href="{% url 'close_position' item.pk %}">Close</a> · <a href="{% url 'edit_position' item.pk %}">Edit</a></span>
+      <span>{% if item.checked_at %}{{ item.checked_at|date:"M j, g:i A" }}{% endif %}</span></div>
+  </div>{% endfor %}
+</div>
+{% else %}<p class="muted">None. Add one below and it is checked every 15 minutes while the market is open.</p>{% endif %}
+
+<h2>Best trades now</h2>
+{% if candidates %}
+<div class="cards">{% for item in candidates %}
+  <div class="card">
+    <div class="card-head"><strong>{{ item.rule.name }}</strong>
+      <span class="badge {% if item.qualifies %}green{% endif %}">{% if item.qualifies %}Meets the rules{% else %}No trade{% endif %}</span></div>
+    <div>{{ item.label }}</div>
+    <div class="muted">{{ item.data.days }} days, {% if item.rule.pays %}costs{% else %}pays{% endif %} about {{ item.money|floatformat:2 }} a share</div>
+    <ul class="checks">{% for check in item.data.checks %}
+      <li><span class="{% if check.ok %}yes{% elif check.required %}no{% endif %}" aria-label="{% if check.ok %}met{% else %}not met{% endif %}">{% if check.ok %}✓{% else %}✗{% endif %}</span>
+        {{ check.name }} <span class="num">{{ check.value }}</span> <span class="muted">{{ check.limit }}{% if not check.required %}, advisory{% endif %}</span></li>{% endfor %}
+      {% for name, value in item.data.facts %}<li>{{ name }}: <span class="num">{{ value }}</span></li>{% endfor %}
+    </ul>
+    <div class="card-foot muted"><a href="{% url 'add_position' item.kind %}?from={{ item.pk }}">I made this trade</a><span>{{ item.found_at|date:"M j, g:i A" }}</span></div>
+  </div>{% endfor %}
+</div>
+<p class="muted note">Estimates from quotes up to 15 minutes old. Check the strike, delta and price with your broker. For a hedge, any one check is enough.</p>
+{% elif kinds %}<p class="muted">The first search runs within 15 minutes while the market is open.</p>
+{% else %}<p>No trade rules yet. <a href="{% url 'rules_file' %}">Upload your rules file</a> to start.</p>{% endif %}
+
+{% if kinds %}<h2>Add a trade</h2>
+<p class="kinds">{% for kind in kinds %}<a href="{% url 'add_position' kind.key %}" title="{{ kind.about }}">{{ kind.name }}</a>{% endfor %}</p>{% endif %}
+
+{% if closed %}
+<h2>Closed</h2>
+<div class="panel scroll"><table>
+  <thead><tr><th>Trade</th><th>Closed</th><th class="right">Contracts</th><th class="right">Profit</th></tr></thead>
+  <tbody>{% for item in closed %}<tr><td><a href="{% url 'edit_position' item.pk %}">{{ item }}</a></td><td>{{ item.closed_on|date:"M j, Y" }}</td><td class="num right">{{ item.contracts }}</td><td class="num right">{{ item.profit|floatformat:"0g" }}</td></tr>{% endfor %}
+  <tr><td colspan="3"><strong>Total</strong></td><td class="num right"><strong>{{ closed_total|floatformat:"0g" }}</strong></td></tr></tbody>
+</table></div>
+{% endif %}
+{% endblock %}

@@ -31,9 +31,11 @@ def refresh(ticker: Ticker, now: datetime | None = None) -> FetchRun:
     """Downloads, checks and stores one ticker. A bad download leaves the stored bars untouched."""
     expected = sessions.latest_finished(now)
     try:
-        history = prices.fetch_history(ticker.symbol)
+        history, own_since = prices.fetch_history(ticker.symbol), None
+        if ticker.index_symbol:
+            history, own_since = prices.extend(history, prices.fetch_history(ticker.index_symbol))
         history = history[history.index <= expected]
-        newest = _store(ticker, history)
+        newest = _store(ticker, history, own_since)
     except prices.PriceError as exc:
         log.warning("%s: %s", ticker.symbol, exc)
         result, detail = FetchRun.FAILED, str(exc)
@@ -45,7 +47,7 @@ def refresh(ticker: Ticker, now: datetime | None = None) -> FetchRun:
     return ticker.runs.create(result=result, detail=detail[:300])
 
 
-def _store(ticker: Ticker, history) -> date:
+def _store(ticker: Ticker, history, own_since: date | None) -> date:
     if history.empty:
         raise prices.PriceError("Yahoo returned no finished days")
     with transaction.atomic():
@@ -59,6 +61,7 @@ def _store(ticker: Ticker, history) -> date:
             raise prices.PriceError(
                 f"Yahoo's data ends {history.index[-1]}, before the stored {newest_stored}"
             )
+        Ticker.objects.filter(pk=ticker.pk).update(own_since=own_since)
         table = add_indicators(history).astype(object)
         table = table.where(table.notna(), None)
         ticker.bars.all().delete()
@@ -73,6 +76,10 @@ def _store(ticker: Ticker, history) -> date:
 
 
 def missing_days(ticker: Ticker) -> list[date]:
-    """Trading days between the first and last stored bar that have no bar."""
+    """Trading days between the first and last stored bar that have no bar. Yahoo leaves out the Saturday
+    sessions held until 1952, which make no difference on a monthly chart."""
     have = set(ticker.bars.values_list("date", flat=True))
-    return [day for day in sessions.session_dates(min(have), max(have)) if day not in have] if have else []
+    if not have:
+        return []
+    days = sessions.session_dates(min(have), max(have))
+    return [day for day in days if day not in have and day.weekday() != 5]

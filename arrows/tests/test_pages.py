@@ -33,8 +33,10 @@ def test_push_url_never_reaches_a_page(client, filled):
 
 def test_chart_data(client, filled):
     data = client.get("/t/SPY/data.json?range=max").json()
-    assert len(data["date"]) == len(data["close"]) == filled.bars.count()
-    assert len(client.get("/t/SPY/data.json?range=3m").json()["date"]) < len(data["date"])
+    assert len(data["date"]) == len(data["close"])
+    months = {(day.year, day.month) for day in filled.bars.values_list("date", flat=True)}
+    assert len(data["date"]) == len(months) and data["date"][-1] == filled.bars.last().date.isoformat()
+    assert len(client.get("/t/SPY/data.json?range=5y").json()["date"]) == len(data["date"])
     assert client.get("/t/SPY/data.json?range=nonsense").status_code == 200
     assert client.get("/t/NOPE/").status_code == 404
 

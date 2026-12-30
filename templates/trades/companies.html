@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Companies · Three Arrows{% endblock %}
+{% block content %}
+<div class="title-row"><h1>Companies</h1><a class="button" href="{% url 'add_company' %}">Add a company</a></div>
+{% if companies %}
+<div class="panel scroll"><table>
+  <thead><tr><th>Company</th><th>Now</th><th class="right">Price</th><th class="right">Floor</th><th class="right">Ceiling</th><th>Zone</th><th>Checked</th></tr></thead>
+  <tbody>{% for company in companies %}
+    <tr{% if not company.is_active %} class="off"{% endif %}>
+      <td><a href="{% url 'edit_company' company.pk %}"><strong>{{ company.symbol }}</strong></a> <span class="muted">{{ company.name }}</span></td>
+      <td>{% if not company.is_active %}Not watched{% elif company.outside %}<span class="badge {% if company.outside == 'below' %}red{% else %}green{% endif %}">{{ company.outside|title }} since {{ company.outside_since|date:"M j" }}</span>{% elif company.price %}Inside{% else %}Not checked yet{% endif %}</td>
+      <td class="num right">{{ company.price|floatformat:"2g"|default:"–" }}</td>
+      <td class="num right">{{ company.floor|floatformat:"2g"|default:"–" }}</td>
+      <td class="num right">{{ company.ceiling|floatformat:"2g"|default:"–" }}</td>
+      <td>{% if company.zone %}<span title="{{ company.zone.fits }}">{{ company.zone.number }}, {{ company.zone.name|lower }}</span>{% else %}–{% endif %}</td>
+      <td class="muted">{{ company.checked_at|date:"M j, g:i A"|default:"–" }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+<p class="muted note">Prices are checked every 15 minutes while the market is open. After an alert, the price has to come 2% back inside before it can alert again.</p>
+{% for zone in zones %}<p class="muted">{{ zone.name }}: {{ zone.companies|join:", " }}. Fits: {{ zone.fits }}.</p>
+{% endfor %}{% else %}<p>No companies yet. Add one with a floor, a ceiling, or both.</p>{% endif %}
+{% endblock %}

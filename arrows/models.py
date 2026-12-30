@@ -10,6 +10,12 @@ ARROW_CHOICES = [(GREEN, "Green"), (RED, "Red")]
 SIGNAL_NAMES = {GREEN: "BUY", RED: "SELL"}
 
 
+def push_base(url: str) -> str:
+    """Kuma shows its URL with sample parameters (?status=up&msg=OK&ping=); only the base is wanted."""
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+
+
 class Ticker(models.Model):
     symbol = models.CharField(
         max_length=12,
@@ -19,6 +25,14 @@ class Ticker(models.Model):
     name = models.CharField(max_length=120, blank=True)
     is_active = models.BooleanField(
         default=True, help_text="Inactive tickers aren't updated, shown or alerted on."
+    )
+    index_symbol = models.CharField(
+        max_length=12,
+        blank=True,
+        help_text="Yahoo symbol of the index this fund tracks (^GSPC for SPY). Supplies the years before the fund existed.",
+    )
+    own_since = models.DateField(
+        null=True, blank=True, editable=False, help_text="First day with the fund's own prices."
     )
     position = models.PositiveSmallIntegerField(
         default=100, help_text="Order on the home page, lowest first."
@@ -37,15 +51,13 @@ class Ticker(models.Model):
         return self.symbol
 
     def save(self, *args, **kwargs):
-        # Kuma shows the URL with sample parameters (?status=up&msg=OK&ping=); only the base is wanted.
-        parts = urlsplit(self.kuma_push_url)
-        self.kuma_push_url = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+        self.kuma_push_url = push_base(self.kuma_push_url)
         super().save(*args, **kwargs)
 
 
 class DailyBar(models.Model):
-    """One finished trading day. All of a ticker's rows are replaced together (refresh.py), never patched,
-    so prices share one dividend adjustment and the indicators always have their full history."""
+    """One finished trading day, with what the monthly chart showed at its close (indicators.py). All of a
+    ticker's rows are replaced together (refresh.py), never patched, so gaps can't build up."""
 
     ticker = models.ForeignKey(Ticker, on_delete=models.CASCADE, related_name="bars")
     date = models.DateField()
@@ -54,12 +66,10 @@ class DailyBar(models.Model):
     low = models.FloatField()
     close = models.FloatField()
     volume = models.BigIntegerField()
-    # Empty for the first days of a ticker's history, until every indicator has enough days behind it.
+    # Empty for the first two years of a ticker's history, until every indicator has enough months behind it.
     sma = models.FloatField(null=True)
-    macd = models.FloatField(null=True)
-    macd_signal = models.FloatField(null=True)
+    macd_hist = models.FloatField(null=True)
     stoch_k = models.FloatField(null=True)
-    stoch_d = models.FloatField(null=True)
     sma_arrow = models.CharField(max_length=5, choices=ARROW_CHOICES, blank=True)
     macd_arrow = models.CharField(max_length=5, choices=ARROW_CHOICES, blank=True)
     stoch_arrow = models.CharField(max_length=5, choices=ARROW_CHOICES, blank=True)

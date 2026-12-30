@@ -30,3 +30,14 @@ def finished_sessions(now: datetime | None = None, days_back: int = 14) -> list[
 
 def latest_finished(now: datetime | None = None) -> date:
     return finished_sessions(now)[-1][0]
+
+
+def open_since(now: datetime | None = None) -> datetime | None:
+    """When today's session opened, if it is under way."""
+    now = now or timezone.now()
+    today = timezone.localdate(now, _calendar().tz)
+    schedule = _calendar().schedule(today, today)
+    if schedule.empty:
+        return None
+    opened, closes = (schedule[name].iloc[0].to_pydatetime() for name in ("market_open", "market_close"))
+    return opened if opened <= now <= closes else None

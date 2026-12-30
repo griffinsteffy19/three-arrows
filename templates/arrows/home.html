@@ -25,5 +25,5 @@
   {% empty %}<p>No active tickers. Add one in <a href="{% url 'admin:index' %}">Admin</a>.</p>
   {% endfor %}
 </div>
-<p class="muted note">BUY is three green arrows and SELL is three red. Prices update by themselves after each market close.</p>
+<p class="muted note">BUY is three green arrows and SELL is three red. Between full signals, the last one stands. The arrows read the monthly chart and update after each market close.</p>
 {% endblock %}

@@ -28,5 +28,18 @@ def stance_changes(ticker: Ticker) -> list[Stance]:
     return changes
 
 
+def current_stance(ticker: Ticker) -> Stance | None:
+    """The last of stance_changes, without reading the whole history."""
+    aligned = ticker.bars.filter(alignment__in=[GREEN, RED])
+    last = aligned.order_by("-date").first()
+    if last is None:
+        return None
+    opposite = aligned.exclude(alignment=last.alignment).order_by("-date").first()
+    if opposite:
+        aligned = aligned.filter(date__gt=opposite.date)
+    first = aligned.order_by("date").first()
+    return Stance(first.alignment, first.date, first.close)
+
+
 def latest_bar(ticker: Ticker) -> DailyBar | None:
     return ticker.bars.order_by("-date").first()

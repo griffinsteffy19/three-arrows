@@ -29,7 +29,7 @@ def test_a_gap_repairs_itself(ticker, yahoo):
 
 def test_refreshing_twice_changes_nothing(ticker, yahoo):
     def snapshot():
-        return list(ticker.bars.values_list("date", "close", "macd", "alignment"))
+        return list(ticker.bars.values_list("date", "close", "macd_hist", "alignment"))
 
     refresh(ticker, NOW)
     before = snapshot()
@@ -41,7 +41,7 @@ def test_refreshing_twice_changes_nothing(ticker, yahoo):
     "bad",
     [
         history(start=date(2026, 11, 1)),  # much shorter
-        history(start=date(2026, 5, 1), end=date(2026, 12, 18)),  # stale
+        history(start=date(2023, 12, 1), end=date(2026, 12, 18)),  # stale
         history().iloc[:0],
     ],
 )
@@ -51,6 +51,18 @@ def test_a_bad_download_keeps_the_stored_days(ticker, yahoo, bad):
     yahoo.table = bad
     assert refresh(ticker, NOW).result == FetchRun.FAILED
     assert ticker.bars.count() == before
+
+
+def test_the_index_supplies_the_years_before_the_fund(ticker, yahoo, monkeypatch):
+    tables = {"SPY": history(start=date(2025, 1, 2)), "^GSPC": history(start=date(2020, 1, 2))}
+    monkeypatch.setattr("arrows.prices.fetch_history", lambda symbol: tables[symbol])
+    ticker.index_symbol = "^GSPC"
+    ticker.save()
+    assert refresh(ticker, NOW).result == FetchRun.OK
+    ticker.refresh_from_db()
+    assert ticker.own_since == date(2025, 1, 2)
+    assert ticker.bars.first().date == date(2020, 1, 2)
+    assert missing_days(ticker) == []
 
 
 def test_a_failed_download_is_recorded(ticker, yahoo):

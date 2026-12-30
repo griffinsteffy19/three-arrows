@@ -5,7 +5,7 @@ import requests
 
 from arrows import kuma
 from arrows.models import DailyBar, Ticker
-from arrows.signals import stance_changes
+from arrows.signals import current_stance, stance_changes
 
 URL = "https://kuma.example.com/api/push/secret-token"
 
@@ -53,9 +53,10 @@ def test_mixed_days_hold_the_last_signal(watched, pushes):
     add_days(watched, ["green", "mixed", "green", "mixed"])
     kuma.push_stance(watched)
     assert [status for _, status, _ in pushes] == ["up"]
-    assert len(stance_changes(watched)) == 1
+    assert stance_changes(watched) == [current_stance(watched)]
     add_days(watched, ["red", "mixed"])
     kuma.push_stance(watched)
+    assert stance_changes(watched)[-1] == current_stance(watched)
     url, status, message = pushes[-1]
     assert (url, status) == (URL, "down")
     assert message == "SPY SELL: all three arrows turned red on 2026-12-05. Close 101.00 on 2026-12-06."

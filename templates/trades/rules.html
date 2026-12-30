@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Rules · Three Arrows{% endblock %}
+{% block content %}
+<h1>Rules</h1>
+{% if stored %}
+<p>In use: <strong>{{ stored.name }}</strong>, uploaded {{ stored.uploaded_at|date:"M j, Y, g:i A" }}. <a href="{% url 'download_rules' %}">Download it</a></p>
+<p class="muted">{{ book.trades|length }} trades{% if book.trades %}: {% for kind in book.trades.values %}{{ kind.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. {{ book.zones|length }} zones, {{ book.tickers|length }} tickers, {{ book.companies|length }} companies.</p>
+{% else %}<p>No rules file yet.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="panel form">
+  {% csrf_token %}
+  <div class="field">{{ form.file.label_tag }}{{ form.file }}{{ form.file.errors }}</div>
+  <button class="button" type="submit">Upload</button>
+</form>
+<p class="muted note">A new file replaces every trade rule and zone. Tickers and companies in it are added or updated; the others stay as they are. A file with a mistake changes nothing.</p>
+{% endblock %}

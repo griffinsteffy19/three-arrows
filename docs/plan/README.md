@@ -1,6 +1,6 @@
 # Three Arrows rebuild: master plan
 
-Status: **phases 1-4 built, phase 5 waiting for the owner**. Last updated 2026-12-30.
+Status: **live; phases 6-8 built for v0.3.0**. Last updated 2026-12-30.
 
 ## Goal
 
@@ -12,8 +12,11 @@ Releases work like Trainyard's: `./release` on the Mac, then Restruo/Portainer u
 
 | # | Question | Proposed | Status |
 |---|---|---|---|
-| D1 | Which bars drive the arrows and alerts? | Daily closes, as now | accepted 2026-12-30 |
+| D1 | Which bars drive the arrows and alerts? | The monthly chart, as in Rule One, read at each day's close (first: daily bars) | changed 2026-12-30 |
 | D2 | What does the stochastic arrow do below 20? | Red (see finding 1) | accepted 2026-12-30 |
+| D7 | How often may arrows alert? | At most once a week on average. Daily checks average 0.2 a week for all five tickers | accepted 2026-12-30 |
+| D8 | Where do years before a fund existed come from? | The index it tracks, scaled to the fund | accepted 2026-12-30 |
+| D9 | Where do trade rules live? | In a JSON file the owner uploads; this public repo holds none of them | accepted 2026-12-30 |
 | D3 | Which tickers? | SPY, QQQ, VTI, IWM, DIA; editable in `/admin/` | accepted 2026-12-30 |
 | D4 | When does an alert go out? | When a ticker reaches the *opposite* full alignment (see phase 3) | accepted 2026-12-30 |
 | D5 | Start over or refactor? | Start over; carry over the indicator math only | accepted 2026-12-30 |
@@ -42,7 +45,7 @@ Yahoo returned full history to 2026-12-30 for all five tickers, so no old data h
 | Weekly | 8.8 | 5.1 |
 | Monthly | 1.5 | 0.7 |
 
-The strategy note says "Monthly Timeline"; daily was chosen because it matches the old app.
+The strategy note says "Monthly Timeline"; daily was chosen first because it matched the old app, then replaced (phase 6).
 
 ## Phases
 
@@ -52,11 +55,14 @@ The strategy note says "Monthly Timeline"; daily was chosen because it matches t
 | 2 | Automatic daily data, no gaps, tested arrows | [phase-2](phase-2-data.md) | built |
 | 3 | Uptime Kuma alerts | [phase-3](phase-3-alerts.md) | built |
 | 4 | Web interface | [phase-4](phase-4-web.md) | built |
-| 5 | First release and remote cutover | [phase-5](phase-5-cutover.md) | not started |
+| 5 | First release and remote cutover | [phase-5](phase-5-cutover.md) | done |
+| 6 | Monthly Rule One arrows, history back to 1927 | [phase-6](phase-6-monthly-arrows.md) | built |
+| 7 | Option trades from an uploaded rules file: find, record, exit alerts | [phase-7](phase-7-trades.md) | built |
+| 8 | Company floor and ceiling alerts | [phase-8](phase-8-companies.md) | built |
 
 Phases run in order. Each ends with `./test` passing, a commit, and its status updated here.
 Pushing, releasing and touching the remote wait for the owner's go-ahead.
 
 ## Out of scope
 
-Trading or broker links, backtesting, user accounts beyond one admin, intraday prices.
+Placing trades, broker links, backtesting (Yahoo has no past option prices), user accounts beyond one admin.

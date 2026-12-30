@@ -1,58 +1,106 @@
+from datetime import date
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
-from arrows import indicators
-from arrows.indicators import WARMUP_DAYS, add_indicators
+from arrows.indicators import WARMUP_MONTHS, add_indicators
+from arrows.prices import PriceError, extend
+
+from .conftest import history
 
 
-def table(closes, spread=1.0):
-    close = pd.Series(closes, dtype=float)
-    return pd.DataFrame({"high": close + spread, "low": close - spread, "close": close})
+@pytest.fixture(scope="module")
+def dow():
+    """The Dow's monthly bars. The expected values below were read off a thinkorswim chart."""
+    table = pd.read_csv(Path(__file__).parent / "dow_monthly.csv", parse_dates=["date"])
+    table.index = table.pop("date").dt.date
+    return add_indicators(table)
 
 
-def test_steady_rise_is_all_green_and_steady_fall_all_red():
-    # Accelerating, so the MACD keeps building rather than flattening out.
-    rise = add_indicators(table([100 + day**1.5 for day in range(60)]))
-    fall = add_indicators(table([1000 - day**1.5 for day in range(60)]))
-    assert rise["alignment"].iloc[-1] == "green"
-    assert fall["alignment"].iloc[-1] == "red"
+def test_values_match_the_reference_chart(dow):
+    march = dow.loc[date(2011, 3, 31)]
+    assert march["sma"] == pytest.approx(11118.27, abs=0.02)
+    assert march["macd_hist"] == pytest.approx(229.08, abs=0.02)
+    assert march["stoch_k"] == pytest.approx(95.38, abs=0.01)
+    unfinished = dow.loc[date(2020, 7, 24)]
+    assert unfinished["macd_hist"] == pytest.approx(-198.53, abs=0.02)
+    assert unfinished["stoch_k"] == pytest.approx(67.59, abs=0.01)
 
 
-def test_values_against_hand_worked_numbers():
-    out = add_indicators(table(range(1, 41)))
-    last = out.iloc[-1]
-    assert last["sma"] == pytest.approx(35.5)  # mean of 31..40
-    # 14-day range: low 27-1, high 40+1; close 40
-    assert last["stoch_k"] == pytest.approx(100 * (40 - 26) / (41 - 26))
-    assert last["stoch_d"] == pytest.approx(last["stoch_k"])
+def test_the_2008_crash_was_one_sell_and_one_buy(dow):
+    full = dow.loc[date(2007, 12, 1) : date(2009, 12, 31), "alignment"]
+    full = full[full != "mixed"]
+    turns = full[full != full.shift()]
+    assert list(turns.items()) == [(date(2007, 12, 31), "red"), (date(2009, 7, 31), "green")]
+
+
+def test_each_day_reads_the_chart_as_it_stood(dow):
+    """A day's row must not change once later days arrive."""
+    days = history(start=date(2020, 1, 1), end=date(2024, 6, 28), step=0.3)
+    days["close"] += pd.Series(range(len(days)), days.index).mod(37) * 3
+    whole = add_indicators(days)
+    for cut in (700, 811, 1000):
+        partial = add_indicators(days.iloc[:cut])
+        pd.testing.assert_series_equal(partial.iloc[-1], whole.iloc[cut - 1])
 
 
 def test_no_arrows_until_every_indicator_has_history():
-    out = add_indicators(table(range(1, 41)))
-    assert set(out["alignment"].iloc[: WARMUP_DAYS - 1]) == {""}
-    assert out["alignment"].iloc[WARMUP_DAYS - 1] != ""
+    out = add_indicators(history(start=date(2020, 1, 1), end=date(2023, 12, 29)))
+    months = pd.PeriodIndex(pd.to_datetime(out.index), freq="M")
+    ready = months >= months[0] + WARMUP_MONTHS - 1
+    assert set(out["alignment"][~ready]) == {""}
+    assert "" not in set(out["alignment"][ready])
 
 
 @pytest.mark.parametrize(
-    "k_from, k_to, expected",
-    [
-        (95, 85, "green"),  # above 80, though falling
-        (5, 15, "red"),  # below 20, though rising: the old app could never show this
-        (40, 60, "green"),  # between, rising
-        (60, 40, "red"),  # between, falling
-    ],
+    "closes, expected",
+    [([100 + n**1.5 for n in range(60)], "green"), ([1000 - n**1.5 for n in range(60)], "red")],
 )
-def test_stochastic_zones(k_from, k_to, expected):
-    # High 100 and low 0 every day make %K equal the close.
-    closes = [k_from] * 39 + [k_to]
-    prices = pd.DataFrame({"high": 100.0, "low": 0.0, "close": [float(c) for c in closes]})
-    out = add_indicators(prices)
-    assert out["stoch_k"].iloc[-1] == pytest.approx(k_to)
-    assert out["stoch_arrow"].iloc[-1] == expected
+def test_steady_trends(closes, expected):
+    out = add_indicators(monthly(closes))
+    assert out["alignment"].iloc[-1] == expected
+
+
+def monthly(closes, high=None, low=None):
+    close = pd.Series(
+        closes,
+        dtype=float,
+        index=pd.period_range("2010-01", periods=len(closes), freq="M").to_timestamp().date,
+    )
+    return pd.DataFrame(
+        {
+            "high": close + 1 if high is None else high,
+            "low": close - 1 if low is None else low,
+            "close": close,
+        }
+    )
+
+
+def test_an_extreme_stochastic_overrules_the_other_two():
+    # A crash from the top of the range, then a bounce: above its average again, but still near the low.
+    out = add_indicators(monthly([100] * 30 + [20, 5] + [5] * 12 + [8, 12, 16], high=100.0, low=0.0))
+    last = out.iloc[-1]
+    assert last["sma_arrow"] == last["macd_arrow"] == "green"
+    assert last["stoch_k"] < 20 and last["stoch_arrow"] == "red" and last["alignment"] == "mixed"
 
 
 def test_flat_prices_do_not_break_the_stochastic():
-    prices = table(list(range(1, 41)) + [40] * 20, spread=0)
-    out = add_indicators(prices)
-    assert out["stoch_k"].iloc[-1] == pytest.approx(out["stoch_k"].iloc[45])
-    assert indicators.MIXED in set(out["alignment"]) or out["alignment"].iloc[-1]
+    out = add_indicators(
+        monthly([*range(1, 41), *[40] * 20], high=None, low=None).assign(
+            high=lambda t: t["close"], low=lambda t: t["close"]
+        )
+    )
+    assert out["stoch_k"].iloc[-1] == pytest.approx(100)
+
+
+def test_the_index_is_scaled_to_meet_the_fund():
+    index = history(start=date(2026, 1, 2)) * 10
+    fund = history(start=date(2026, 6, 1))
+    fund.loc[:, "close"] = index["close"].reindex(fund.index) / 10
+    joined, own_since = extend(fund, index)
+    assert own_since == fund.index[0] and joined.index[0] == index.index[0]
+    assert joined["close"].iloc[0] == pytest.approx(index["close"].iloc[0] / 10)
+    assert joined.index.is_unique and len(joined) == len(index)
+    with pytest.raises(PriceError):
+        extend(fund, index.iloc[:5])

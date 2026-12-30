@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 
 from django.utils import timezone
 
+from trades import watch
+
 from . import sessions
 from .models import Ticker, WorkerHeartbeat
 
@@ -32,4 +34,4 @@ def problems(now: datetime | None = None) -> list[str]:
             found.append(f"{ticker.symbol} has no prices")
         elif overdue and newest < overdue[-1]:
             found.append(f"{ticker.symbol} prices stop at {newest}")
-    return found
+    return found + watch.problems(now)

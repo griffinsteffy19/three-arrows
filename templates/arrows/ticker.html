@@ -19,7 +19,7 @@
   {% endfor %}
 </div>
 <div id="chart" class="panel" data-url="{% url 'ticker_data' ticker.symbol %}"></div>
-<p class="muted note">MACD and stochastic are shown for ranges up to a year. Prices are adjusted for dividends, so older ones are lower than what was quoted at the time.</p>
+<p class="muted note">Monthly bars; the last one is the month so far.{% if ticker.own_since %} Before {{ ticker.own_since|date:"F Y" }} this is the index the fund tracks, scaled to the fund's price{% if first %}, back to {{ first.date|date:"F Y" }}{% endif %}.{% endif %} MACD and stochastic are shown for ranges up to 25 years.</p>
 
 <div class="columns">
   <section>
@@ -33,12 +33,12 @@
     </table></div>
   </section>
   <section>
-    <h2>Recent days</h2>
+    <h2>Recent months</h2>
     <div class="panel scroll"><table>
-      <thead><tr><th>Date</th><th class="right">Close</th><th class="right wide-only">SMA</th><th class="right">MACD</th><th class="right">%K</th><th>Arrows</th></tr></thead>
+      <thead><tr><th>Through</th><th class="right">Close</th><th class="right wide-only">SMA</th><th class="right">MACD</th><th class="right">%K</th><th>Arrows</th></tr></thead>
       <tbody>{% for day in recent %}
-        <tr><td>{{ day.date|date:"M j" }}</td><td class="num right">{{ day.close|floatformat:"2g" }}</td>
-        <td class="num right wide-only">{{ day.sma|floatformat:"2g" }}</td><td class="num right">{{ day.macd|floatformat:2 }}</td>
+        <tr><td>{{ day.date|date:"M j, Y" }}</td><td class="num right">{{ day.close|floatformat:"2g" }}</td>
+        <td class="num right wide-only">{{ day.sma|floatformat:"2g" }}</td><td class="num right">{{ day.macd_hist|floatformat:2 }}</td>
         <td class="num right">{{ day.stoch_k|floatformat:0 }}</td>
         <td class="nowrap">{% for name, color in day.arrows %}{% include "arrows/_arrow.html" %}{% endfor %}</td></tr>{% endfor %}
       </tbody>

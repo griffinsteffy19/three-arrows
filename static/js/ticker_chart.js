@@ -1,4 +1,4 @@
-// Price with SMA, MACD and stochastic: three stacked panels sharing one time axis and crosshair.
+// Monthly price with SMA, MACD histogram and stochastic: three stacked panels sharing one time axis and crosshair.
 (function () {
   "use strict";
   var box = document.getElementById("chart");
@@ -6,7 +6,7 @@
   var scheme = window.matchMedia("(prefers-color-scheme: dark)");
   var chart = echarts.init(box);
   var data = null;
-  var MAX_DETAIL_DAYS = 300; // beyond about a year the oscillators and signal markers are only noise
+  var MAX_DETAIL_MONTHS = 310; // beyond 25 years the oscillators and signal markers are only noise
 
   function cssVar(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -17,11 +17,11 @@
     var text = cssVar("--text"), muted = cssVar("--muted"), border = cssVar("--border"), divider = cssVar("--divider");
     var one = cssVar("--series-1"), two = cssVar("--series-2"), surface = cssVar("--surface");
     var panels = [
-      { top: 40, height: 240, names: ["Close", "SMA (10)"], keys: ["close", "sma"], lines: [] },
-      { top: 335, height: 90, names: ["MACD", "MACD signal"], keys: ["macd", "macd_signal"], lines: [0] },
-      { top: 480, height: 80, names: ["Stochastic %K", "Stochastic %D"], keys: ["stoch_k", "stoch_d"], lines: [20, 80] },
+      { top: 40, height: 240, names: ["Close", "10-month SMA"], keys: ["close", "sma"], lines: [] },
+      { top: 335, height: 90, names: ["MACD histogram"], keys: ["macd_hist"], lines: [0], bars: true },
+      { top: 480, height: 80, names: ["Slow stochastic"], keys: ["stoch_k"], lines: [20, 80] },
     ];
-    var detailed = data.date.length <= MAX_DETAIL_DAYS;
+    var detailed = data.date.length <= MAX_DETAIL_MONTHS;
     if (!detailed) panels = panels.slice(0, 1);
     box.style.height = detailed ? "600px" : "330px";
     chart.resize();
@@ -29,7 +29,7 @@
     panels.forEach(function (panel, index) {
       panel.names.forEach(function (name, which) {
         var line = {
-          name: name, type: "line", xAxisIndex: index, yAxisIndex: index, data: data[panel.keys[which]],
+          name: name, type: panel.bars ? "bar" : "line", xAxisIndex: index, yAxisIndex: index, data: data[panel.keys[which]],
           showSymbol: false, lineStyle: { width: which ? 1.5 : 2 }, itemStyle: { color: which ? two : one },
           emphasis: { disabled: true },
         };
@@ -47,7 +47,7 @@
             data: data.changes.map(function (change) {
               var buy = change.signal === "BUY";
               return {
-                coord: [change.date, change.close], symbolRotate: buy ? 0 : 180, symbolOffset: [0, buy ? 12 : -12],
+                coord: [change.month, change.close], symbolRotate: buy ? 0 : 180, symbolOffset: [0, buy ? 12 : -12],
                 itemStyle: { color: cssVar(buy ? "--green" : "--red"), borderColor: surface, borderWidth: 1 },
               };
             }),
@@ -57,7 +57,7 @@
       });
     });
     var changed = {};
-    data.changes.forEach(function (change) { changed[change.date] = change.signal; });
+    data.changes.forEach(function (change) { changed[change.month] = change.signal + " on " + change.date; });
 
     chart.setOption({
       animation: false,
@@ -83,15 +83,15 @@
       xAxis: panels.map(function (_, index) {
         return {
           type: "category", gridIndex: index, data: data.date, boundaryGap: false,
-          axisLabel: { show: index === panels.length - 1, color: muted, hideOverlap: true }, axisTick: { show: false },
+          axisLabel: { show: index === panels.length - 1, color: muted, hideOverlap: true, formatter: function (day) { return day.slice(0, 7); } }, axisTick: { show: false },
           axisLine: { onZero: false, lineStyle: { color: border } },
         };
       }),
       yAxis: panels.map(function (_, index) {
         return {
-          gridIndex: index, scale: index !== 2, min: index === 2 ? 0 : null, max: index === 2 ? 100 : null,
+          gridIndex: index, type: detailed || index ? "value" : "log", scale: index !== 2, min: index === 2 ? 0 : null, max: index === 2 ? 100 : null,
           splitNumber: index ? 2 : 5, interval: index === 2 ? 20 : null,
-          axisLabel: { color: muted, formatter: function (value) { return index === 2 && (value === 40 || value === 60) ? "" : String(value); } }, splitLine: { show: index !== 2, lineStyle: { color: divider } },
+          axisLabel: { color: muted, formatter: function (value) { return index === 2 && (value === 40 || value === 60) ? "" : Number(value).toLocaleString(); } }, splitLine: { show: index !== 2, lineStyle: { color: divider } },
         };
       }),
       series: series,
