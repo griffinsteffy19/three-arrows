@@ -3,6 +3,35 @@
 A Portainer **git-repository stack** that follows the `release` branch. The server only pulls images; `./release` on
 the dev machine builds them.
 
+## Moving from the old Docker CLI deployment
+
+The Streamlit version ran from a git checkout on the server with `docker compose up`. Portainer replaces that: it
+fetches `docker-compose.yml` from GitHub itself, so the checkout is no longer used.
+
+1. In the old checkout, **before any `git pull`** (which removes the old `compose.yml`), stop the old app:
+
+   ```bash
+   docker compose down
+   ```
+
+   This frees port 3333 and the `three-arrows` project name, which a Portainer stack of the same name needs.
+   It doesn't delete files: the old database stays in the checkout.
+2. Follow the first-time setup below, with `EXPOSE_PORT=3333` so the reverse proxy needs no change.
+3. To go back, remove the Portainer stack and run `docker compose up -d` in the old checkout.
+4. Once the new app has run for a few days, delete the old checkout. Nothing in it needs importing.
+
+## Filling in history
+
+There is no backfill step. On its first start the worker downloads every ticker's full history, usually within a
+minute, and every later update replaces it, so gaps can't build up. `/status/` shows the first and last day and how
+many are missing. A ticker added in `/admin/` fills in within 15 minutes.
+
+To force a download, run this in the `worker` container's console in Portainer:
+
+```bash
+python manage.py update_prices        # or: update_prices SPY
+```
+
 ## First-time setup
 
 1. **Folders.** On the server, with `DATA_DIR` as an absolute path such as `/srv/three-arrows/data`:

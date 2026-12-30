@@ -2,12 +2,12 @@
 
 Needs the owner: registry settings in `.env`, Portainer and Restruo access, Kuma push URLs.
 
-- [ ] Find out how the current remote container is deployed, and back up its database
-- [ ] Owner: confirm the old remote does not redeploy itself when `develop` is pushed
+- [x] Current remote: a git checkout run with the Docker CLI; stop it before creating the stack (DEPLOYMENT.md)
+- [x] Owner: confirm the old remote does not redeploy itself when `develop` is pushed
 - [ ] `./release` for the first version (pushes the image, `release` branch, tag and GitHub release)
 - [ ] Create the Portainer stack from `refs/heads/release`, with an absolute `DATA_DIR` and the variables from `.env.example`
-- [ ] Start it on a spare port next to the old app; check the data and arrows
-- [ ] Point the current address at it, then stop the old container (keep it for rollback)
+- [ ] Check the data and arrows on `/status/`
+- [ ] Check the current address reaches it (same port, so the proxy is unchanged); keep the old checkout for rollback
 - [ ] Add the stack to Restruo, matching Trainyard's entry
 - [ ] Add the Kuma monitors and run the test pushes
 - [ ] Cut a small patch release and confirm Restruo rolls it out
